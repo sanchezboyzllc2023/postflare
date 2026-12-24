@@ -315,7 +315,7 @@ const REFRESH_TOKEN_RETRY_MS = 12 * 60 * MINUTE;
  * Accounts refreshed per cron tick: about 1 fetch and 2 D1 queries each, so the tick stays within the Free plan's
  * 50 subrequests / 50 D1 queries next to analytics. The rest is handled by the next tick (oldest first).
  */
-export const REFRESHES_PER_TICK = 5;
+export const REFRESHES_PER_TICK = 8;
 
 /**
  * Cron: keep idle accounts connected without refreshing every short-lived token on every tick. Refreshes, oldest
