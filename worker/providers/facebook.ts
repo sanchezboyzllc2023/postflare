@@ -134,23 +134,24 @@ async function publishFeed(ctx: ProviderContext, account: AccountRecord, post: P
   const photos: string[] = [];
   for (const m of post.media) photos.push(await uploadPhoto(ctx, account, m));
   const preset = !photos.length && !s.url && s.text_format_preset_id && Array.from(post.content).length <= PRESET_MAX_CHARS ? String(s.text_format_preset_id) : undefined;
+  // Meta expects attached_media as one JSON-encoded form field, not a nested JSON request body.
   const body = (withPreset: boolean) => ({
     message: post.content || undefined,
     link: s.url || undefined,
-    attached_media: photos.length ? photos.map((id) => ({ media_fbid: id })) : undefined,
+    attached_media: photos.length ? JSON.stringify(photos.map((id) => ({ media_fbid: id }))) : undefined,
     text_format_preset_id: withPreset ? preset : undefined,
     published: true,
   });
   const url = `${FB_GRAPH}/${account.externalId}/feed`;
   let res: { id: string };
   try {
-    res = await graph(ctx, url, { method: "POST", token, json: body(!!preset), commit: true });
+    res = await graph(ctx, url, { method: "POST", token, form: body(!!preset), commit: true });
   } catch (err) {
     // Presets are undocumented and get retired; a stale one fails the whole post, so retry once without it.
     // Only after a definite refusal ("invalid"): an ambiguous failure may have created the post.
     if (!preset || !(err instanceof ProviderError) || err.kind !== "invalid") throw err;
     ctx.log("warn", `Facebook rejected the background preset, publishing as plain text: ${err.message}`);
-    res = await graph(ctx, url, { method: "POST", token, json: body(false), commit: true });
+    res = await graph(ctx, url, { method: "POST", token, form: body(false), commit: true });
   }
   return { status: "published", externalId: res.id, url: await permalink(ctx, token, res.id, `https://www.facebook.com/${res.id}`) };
 }
